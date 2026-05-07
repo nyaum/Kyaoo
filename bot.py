@@ -146,7 +146,7 @@ async def 파티생성(interaction: discord.Interaction, 어디:str, 언제:str,
         user_mention = f"<@{interaction.user.id}>"
         # 중복 체크
         if any(user_mention in f.value for f in interaction.message.embeds[0].fields):
-            return await interaction.response.send_message("이미 모닥불에 앉아 있습니다!", ephemeral=True, delete_after=3)
+            return await interaction.response.send_message("이미 모닥불에 앉아 있습니다!", ephemeral=True, delete_after=5)
         await interaction.response.send_message(view=Select_Arcana(interaction.message.id), ephemeral=True)
 
     async def leave_callback(interaction: discord.Interaction):
@@ -164,9 +164,9 @@ async def 파티생성(interaction: discord.Interaction, 어디:str, 언제:str,
                 break
         if found:
             await message.edit(embed=embed)
-            await interaction.response.send_message("먼지를 털고 자리에서 일어났습니다.", ephemeral=True, delete_after=3)
+            await interaction.response.send_message("먼지를 털고 자리에서 일어났습니다.", ephemeral=True, delete_after=5)
         else:
-            await interaction.response.send_message("아직 참여 중이 아닙니다.", ephemeral=True, delete_after=3)
+            await interaction.response.send_message("아직 참여 중이 아닙니다.", ephemeral=True, delete_after=5)
 
     join_btn.callback = join_callback
     leave_btn.callback = leave_callback
@@ -209,12 +209,12 @@ def save_items_to_db(new_items):
 
 @tree.command(name="아이템업데이트", description="최근 경매장 내역으로 아이템 리스트를 갱신합니다.")
 async def update_items(interaction: discord.Interaction):
-    await interaction.response.defer(ephemeral=True)
+    # await interaction.response.defer(ephemeral=True)
     
     # 1. API 키 로드 확인
     api_key = os.getenv("MABINOGI_API_KEY")
     if not api_key:
-        await interaction.followup.send("❌ 서버 설정에 API 키가 없습니다. .env 파일을 확인하세요.")
+        await interaction.response.send_message("❌ 서버 설정에 API 키가 없습니다. .env 파일을 확인하세요.")
         return
 
     # 2. 헤더 구성 (None 값이 절대 들어가지 않도록 str로 감쌈)
@@ -233,28 +233,27 @@ async def update_items(interaction: discord.Interaction):
                     # 데이터 구조가 예상과 다를 경우를 대비한 방어 코드
                     history_list = data.get('auction_history', [])
                     if not history_list:
-                        await interaction.followup.send("ℹ️ 최근 거래 내역이 비어있습니다.")
+                        await interaction.response.send_message("ℹ️ 최근 거래 내역이 비어있습니다.")
                         return
 
                     names = {h['item_name'] for h in history_list if h.get('item_name')}
                     added = save_items_to_db(names)
                     
-                    await interaction.followup.send(f"✅ 업데이트 완료! 새로운 아이템 {added}개가 추가되었습니다.")
+                    await interaction.response.send_message(f"✅ 업데이트 완료! 새로운 아이템 {added}개가 추가되었습니다.",ephemeral=True, delete_after=5)
                 
                 elif resp.status == 401:
-                    await interaction.followup.send("❌ API 키가 유효하지 않습니다. (401 Unauthorized)")
+                    await interaction.response.send_message("❌ API 키가 유효하지 않습니다. (401 Unauthorized)",ephemeral=True, delete_after=5)
                 else:
                     error_text = await resp.text()
                     print(f"API Error: {resp.status} - {error_text}")
-                    await interaction.followup.send(f"❌ API 오류가 발생했습니다. (상태 코드: {resp.status})")
+                    await interaction.response.send_message(f"❌ API 오류가 발생했습니다. (상태 코드: {resp.status})",ephemeral=True, delete_after=5)
 
     except Exception as e:
         print(f"Unexpected Error: {e}")
-        await interaction.followup.send(f"❌ 명령어 실행 중 예기치 못한 오류가 발생했습니다.")
+        await interaction.response.send_message(f"❌ 명령어 실행 중 예기치 못한 오류가 발생했습니다.",ephemeral=True, delete_after=5)
 
 @tree.command(name="경매장", description="아이템의 최저가와 최근 거래가를 조회합니다.")
 async def price_check(interaction: discord.Interaction, 아이템: str):
-    await interaction.response.defer()
     
     api_key = os.getenv("MABINOGI_API_KEY")
     headers = {"x-nxopen-api-key": api_key}
@@ -325,11 +324,11 @@ async def price_check(interaction: discord.Interaction, 아이템: str):
             text="Data based on NEXON Open API"
         )
 
-        await interaction.followup.send(embed=embed)
+        await interaction.response.send_message(embed=embed)
 
     except Exception as e:
         print(f"Error: {e}")
-        await interaction.followup.send("❌ 시세 정보를 불러오는 중 오류가 발생했습니다.")
+        await interaction.response.send_message("❌ 시세 정보를 불러오는 중 오류가 발생했습니다.",ephemeral=True, delete_after=5)
 
 @price_check.autocomplete('아이템')
 async def item_autocomplete(interaction: discord.Interaction, current: str):
