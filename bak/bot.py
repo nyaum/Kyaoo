@@ -397,7 +397,6 @@ async def 공지사항(interaction:discord.Interaction):
 
 #endregion
 
-# (on_message 이모지 확대 로직은 그대로 유지)
 # Emoji enlargement logic inspired by/based on DEEB (MIT License)
 # Source: https://github.com/KOZ39/DEEB
 # Copyright (c) 2024 KOZ39
