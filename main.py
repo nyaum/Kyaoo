@@ -28,7 +28,7 @@ class MabiBot(commands.Bot):
 
     @tasks.loop(minutes=1.0)
     async def change_status(self):
-        await self.change_presence(activity=discord.Game(name=f"{len(self.guilds)}개의 서버와 함께해요"))
+        await self.change_presence(activity=discord.Game(name=f"{len(self.guilds)}개의 서버와 함께하고 있어요"))
 
 bot = MabiBot()
 bot.run(os.getenv("DISCORD_TOKEN"))

@@ -8,8 +8,22 @@ import random
 # 아르카나 선택 뷰 (기존 코드 유지)
 class Select_Arcana(discord.ui.View):
     def __init__(self, message_id):
-        super().__init__()
+        # timeout=None으로 설정하면 타임아웃이 발생하지 않음
+        super().__init__(timeout=None) 
         self.message_id = message_id
+
+    # --- 타임아웃 발생 시 실행되는 코드 ---
+    async def on_timeout(self, interaction:discord.Interaction):
+        try:
+            # 타임아웃 시 드랍다운을 지우고 메시지를 수정함
+            # edit_original_response는 인터랙션이 일어난 원래 메시지를 수정합니다.
+            await self.interaction.response.edit_message(
+                content="⌛ 시간이 초과되어 선택창이 닫혔습니다. 다시 시도해 주세요.",
+                view=None # 드랍다운 제거
+            )
+        except Exception as e:
+            # 이미 메시지가 지워졌거나 수정할 수 없는 상태일 때 예외 처리
+            print(f"타임아웃 메시지 수정 실패: {e}")
 
     @discord.ui.select(
         placeholder="함께할 아르카나를 선택하세요",
@@ -71,7 +85,17 @@ class Party(commands.Cog):
         self.bot = bot
 
     @app_commands.command(name="파티", description="마비노기 파티 모집 공고를 생성합니다.")
-    async def 파티생성(self, interaction: discord.Interaction, 어디:str, 언제:str, 할말:str):
+    @app_commands.describe(
+        어디="어디로 가나요?",
+        언제="언제 출발하나요?",
+        할말="하고 싶은 말을 입력하세요.",
+        전체멘션="모든 사람(@everyone)에게 알림을 보낼까요?"
+    )
+    @app_commands.choices(전체멘션=[
+        app_commands.Choice(name="네", value="yes"),
+        app_commands.Choice(name="아니요", value="no")
+    ])
+    async def 파티생성(self, interaction: discord.Interaction, 어디:str, 언제:str, 할말:str, 전체멘션: str = "no"):
         img_num = random.choice(list(range(1, 109)) + list(range(200, 203)))
         formatted_num = f"{img_num:03d}"
         
@@ -102,6 +126,9 @@ class Party(commands.Cog):
             embed.add_field(name=name, value=f">>> {chr(173)}", inline=True)
 
         embed.set_image(url=img_url)
+        
+        # 멘션 여부에 따른 텍스트 설정  
+        content = "@everyone" if 전체멘션 == "yes" else None
 
         # 버튼 생성
         view = View(timeout=None)
@@ -139,7 +166,7 @@ class Party(commands.Cog):
         view.add_item(join_btn)
         view.add_item(leave_btn)
 
-        await interaction.response.send_message(embed=embed, view=view)
+        await interaction.response.send_message(content=content, embed=embed, view=view)
 
 async def setup(bot):
     await bot.add_cog(Party(bot))
